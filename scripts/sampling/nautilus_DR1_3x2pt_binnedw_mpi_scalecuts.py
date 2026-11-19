@@ -15,7 +15,7 @@ from multiprocessing import get_context
 import time
 from datetime import timedelta
 # MPI parallelization (replaces multiprocessing for HPC clusters)
-from mpi4py.futures import MPIPoolExecutor
+#from mpi4py.futures import MPIPoolExecutor
 import yaml
 import ast
 
@@ -72,8 +72,8 @@ fiducial_cosmology = {
     'gamma_MG': 0.545,         # Modified gravity parameter
     'log10TAGN': 7.75,          # AGN feedback parameter
     'N_mnu': 1,                  # Number of massive neutrino species
-    #'N_eff': 3.046             # Effective number of relativistic species
-    'N_ur': 2.0308 #2.0328,
+    'N_eff': 3.044,#3.046             # Effective number of relativistic species
+    #'N_ur': 2.0308 #2.0328,
 }
 
 fiducial_cosmology_lcdm = {
@@ -89,8 +89,8 @@ fiducial_cosmology_lcdm = {
     'gamma_MG': 0.545,         # Modified gravity parameter
     'log10TAGN': 7.75,          # AGN feedback parameter
     'N_mnu': 1,                  # Number of massive neutrino species
-    #'N_eff': 3.046             # Effective number of relativistic species
-    'N_ur': 2.0308 #2.0328,
+    'N_eff': 3.044,#3.046             # Effective number of relativistic species
+    #'N_ur': 2.0308 #2.0328,
 }
 
 
@@ -216,6 +216,28 @@ print('z-bin centers: ', zbin_centers)
 print('Nbin: ', w_nbins, len(w_i_bin_centers))
 
 # --- Cosmology and Tracers: Easy to Change! ---
+### find cosmomc_theta
+import camb
+h_fid = fiducial_cosmology['H0']/100.
+camb.set_feedback_level(0)
+p = camb.CAMBparams()
+p.set_cosmology(ombh2 = fiducial_cosmology['Omega_b0']*h_fid**2,
+                omch2 = fiducial_cosmology['Omega_cdm0']*h_fid**2,
+                omk = fiducial_cosmology['Omega_k0'],
+                mnu = fiducial_cosmology['mnu'],
+                num_massive_neutrinos=fiducial_cosmology['N_mnu'],
+                nnu=3.044,
+                H0=fiducial_cosmology['H0'])
+p.set_dark_energy(w=w0, wa=wa, dark_energy_model='ppf')
+r = camb.get_background(p)
+theta_cpl = r.cosmomc_theta()
+cosmomc_theta_fid = theta_cpl*100.
+print('cpl theta: ', theta_cpl)
+p.set_dark_energy(w=-1, wa=0., dark_energy_model='ppf')
+r = camb.get_background(p)
+theta_lcdm = r.cosmomc_theta()
+cosmomc_theta_lcdm = theta_lcdm*100.
+print('lcdm theta: ', theta_lcdm)
 
 # Cosmology parameters (easy to modify)
 cosmo_params = fiducial_cosmology.copy()
@@ -373,7 +395,7 @@ data_3x2pt_cpl  = build_data(uncoupled_cls_cpl, ('SHE', 'SHE', 1, 1),
                              myz, [my_dndz_pos_norm, my_dndz_she_norm],
                              include_pos=True, include_she=True)
 settings_3x2pt  = build_settings()
-print("settings_3x2pt: ", settings_3x2pt)
+#print("settings_3x2pt: ", settings_3x2pt)
 
 like_instance_contaminated = EuclidLikelihood_3x2pt(
         data=data_3x2pt_cpl,
@@ -402,10 +424,19 @@ fiducial_cosmology_de["binning"] = "step"
 loglike = like_instance_contaminated.loglike(fiducial_cosmology_de | fiducial_nuisance)
 print("✨ Log-likelihood at fiducial (3x2pt) contaminated: ", loglike)
 print("Fiducial sigma8_0 = ", like_instance_contaminated.derived['sigma8_0'][0, 0])
+print("Derived H_0 = ", like_instance_contaminated.derived['H0'])
 
 loglike = like_instance_baseline.loglike(fiducial_cosmology_de | fiducial_nuisance)
 print("✨ Log-likelihood at fiducial (3x2pt) baseline: ", loglike)
 print("Fiducial sigma8_0 = ", like_instance_baseline.derived['sigma8_0'][0, 0])
+
+fiducial_cosmology_de['Omch2'] = fiducial_cosmology['Omega_cdm0']*h_fid*h_fid
+fiducial_cosmology_de['Ombh2'] = fiducial_cosmology['Omega_b0']*h_fid*h_fid 
+fiducial_cosmology_de['cosmomc_theta'] = cosmomc_theta_fid
+loglike = like_instance_contaminated.loglike(fiducial_cosmology_de | fiducial_nuisance)
+print("✨ Log-likelihood at fiducial (3x2pt) contaminated: ", loglike)
+print("Fiducial sigma8_0 = ", like_instance_contaminated.derived['sigma8_0'][0, 0])
+print("Derived H_0 = ", like_instance_contaminated.derived['H0'])
 
 # Set priors
 prior = Prior()
@@ -473,14 +504,18 @@ def like_Naut_test(param_dict):
     #pars_in['Omega_b0'] = param_dict['ombh2'] / h**2
     pars_in['As'] = np.exp(param_dict['logAs']) * 1e-10
     try:
-        like = like_instance.loglike(pars_in) 
+        like = like_instance.loglike(pars_in)
+        sigma8 = float(like_instance.derived['sigma8_0'][0, 0])
+        h0 = float(like_instance.derived['H0'])
     except ValueError:
         like = -np.inf
+        sigma8 = np.nan
+        h0 = np.nan
 
-    return (like, like_instance.derived['sigma8_0'][0, 0])
+    return (like, sigma8, h0)
+"""
 
-
-blob_vec     = [('sigma8_0', float)]
+blob_vec = [('sigma8_0', float), ('H0', float)]
 
 parallelisation_option = "MPI"
 
@@ -493,7 +528,7 @@ if __name__ == '__main__':
         n_live=5000,
         filepath='chains/hdf5/'+hdf5_name+'.hdf5', 
         resume=False, 
-        pool=MPIPoolExecutor()  # MPI-based parallelization
+        #pool=MPIPoolExecutor()  # MPI-based parallelization
     )
     start = time.time()
     sampler.run(verbose=True, discard_exploration=True)
@@ -521,12 +556,24 @@ if __name__ == '__main__':
     print('derived: ', derived)
 
     # --- Derived parameters ---
+    # Nautilus packs every value after loglike into one structured array,
+    # with fields blob_0, blob_1, ... in the order returned by like_Naut_test.
     derived_names = [name for name, _ in blob_vec]
     print('derived names: ', derived_names)
 
-    derived_dict = {
-        derived_names[0]: np.array(derived)
-    }
+    derived = np.asarray(derived)
+    if derived.dtype.names:
+        fields = derived.dtype.names
+        if len(fields) != len(derived_names):
+            raise ValueError(
+                f"blob has fields {fields}, expected {derived_names}"
+            )
+        derived_dict = {
+            name: np.asarray(derived[field], dtype=float)
+            for name, field in zip(derived_names, fields)
+        }
+    else:
+        derived_dict = {derived_names[0]: np.asarray(derived, dtype=float)}
     
     # --- Save everything in a labelled way ---
     np.savez_compressed(
@@ -551,3 +598,4 @@ if __name__ == '__main__':
     print(f"    HDF5: chains/hdf5/{hdf5_name}.hdf5")
     print(f"    Chain: chains/chain_{chain_name}.npz")
 
+"""

@@ -18,7 +18,7 @@ from datetime import timedelta
 from mpi4py.futures import MPIPoolExecutor
 import yaml
 import ast
-
+import camb
 from nautilus import Prior
 from nautilus import Sampler
 from scipy.stats import norm
@@ -38,10 +38,11 @@ from cloelike.EuclidLikelihood_photo_Cls_speedup import EuclidLikelihood_3x2pt
 # We read with euclidlib v2025.2 (v2025.1 is also compatible)
 
 
-hdf5_name = chain_name = 'checkpoint_3x2pt_DR1_cpl_baccovshmcode_nobaryons_chi2totcuts_contaminated'
+hdf5_name = chain_name = 'checkpoint_3x2pt_DR1_cpl_baccovshmcode_nobaryons_chi2totcuts_baseline_compressedCMB'
 baryons_in_data = False
+setup = 'baseline' #baseline or contaminated
 
-data_path = "/Users/s2265800/Desktop/GitHub/playground_th1/tutorials/th1-kp4/scale_cut_data/" #r"/leonardo/home/userexternal/mtsedrik/playground/synthetic_data/synthetic_data_dr1/TR1_13.01.26/"
+data_path = r"/leonardo/home/userexternal/mtsedrik/playground/synthetic_data/scale_cut_data/"
 full_cov=np.load(data_path+'covariance_Gauss_Euclid_DR1_TR1_v2.0_2D.npz')['Gauss']
 
 
@@ -254,6 +255,7 @@ def build_data(cls, mapa_key, cov, zs, nzs, include_pos=False, include_she=False
 
 def build_settings():
     scales_file = 'scalecuts/scale_cuts_gcggl_linear_shear_chi2tot1p5_cpl_hmcodeonbacco.yaml'  
+    #scales_file = 'scalecuts/scale_cuts_gcggl_linear_shear_chi2tot1p5_binnedw.yaml'  
     
     # Load scale cuts configuration
     with open(scales_file, "r") as file_in:
@@ -283,7 +285,7 @@ data_3x2pt_hmcode  = build_data(uncoupled_cls_hmcode, ('SHE', 'SHE', 1, 1),
                              myz, [my_dndz_pos_norm, my_dndz_she_norm],
                              include_pos=True, include_she=True)
 settings_3x2pt  = build_settings()
-print("settings_3x2pt: ", settings_3x2pt)
+#print("settings_3x2pt: ", settings_3x2pt)
 
 like_instance_contaminated = EuclidLikelihood_3x2pt(
         data=data_3x2pt_bacco,
@@ -311,36 +313,92 @@ loglike = like_instance_baseline.loglike(fiducial_cosmology | fiducial_nuisance)
 print("✨ Log-likelihood at fiducial (3x2pt) baseline: ", loglike)
 print("Fiducial sigma8_0 = ", like_instance_baseline.derived['sigma8_0'])
 
+def theta_to_H0_camb(param_dict):
+    w0 = param_dict['w0']
+    wa = param_dict['wa']
+    try:
+        camb.set_feedback_level(0)
+        p = camb.CAMBparams()
+        p.set_dark_energy(w=w0, wa=wa, dark_energy_model='ppf')
+        p.set_cosmology(ombh2 = param_dict['Ombh2'],
+                        omch2 = param_dict['Omch2'],
+                        omk = fiducial_cosmology['Omega_k0'],
+                        mnu = fiducial_cosmology['mnu'],
+                        num_massive_neutrinos=fiducial_cosmology['N_mnu'],
+                        nnu=3.044,
+                        cosmomc_theta=param_dict['cosmomc_theta']/100.)
+        H0 = p.h * 100.
+    except:
+        H0 = np.nan
+    return H0
+
+def H0_to_theta_camb(param_dict):
+    w0 = param_dict['w0']
+    wa = param_dict['wa']
+    try:
+        camb.set_feedback_level(0)
+        p = camb.CAMBparams()
+        p.set_dark_energy(w=w0, wa=wa, dark_energy_model='ppf')
+        p.set_cosmology(ombh2 = param_dict['Ombh2'],
+                        omch2 = param_dict['Omch2'],
+                        omk = fiducial_cosmology['Omega_k0'],
+                        mnu = fiducial_cosmology['mnu'],
+                        num_massive_neutrinos=fiducial_cosmology['N_mnu'],
+                        nnu=3.044,
+                        H0=param_dict['H0'])
+        r = camb.get_background(p)
+        theta = r.cosmomc_theta()
+    except:
+        theta = np.nan
+    return theta
+
+h_fid = fiducial_cosmology['H0']/100.
+param_dict_fid = {
+    'Omch2': fiducial_cosmology['Omega_cdm0']*h_fid*h_fid,
+    'Ombh2': fiducial_cosmology['Omega_b0']*h_fid*h_fid,
+    'w0': fiducial_cosmology['w0'],
+    'wa': fiducial_cosmology['wa'],
+    'H0': fiducial_cosmology['H0']
+}
+cosmomc_theta_fid = H0_to_theta_camb(param_dict_fid)*100.
+print(cosmomc_theta_fid)
+
+param_dict_fid['cosmomc_theta'] = cosmomc_theta_fid
+print(theta_to_H0_camb(param_dict_fid))
+
 # Set priors
 prior = Prior()
 prior.add_parameter('w0', dist=(-3.0, -0.3))
 prior.add_parameter('wa', dist=(-3.0, 3.0))
-prior.add_parameter('Omega_cdm0', dist=(0.1, 0.7))
-prior.add_parameter('Omega_b0', dist=(0.03, 0.07))
-prior.add_parameter('H0', dist=(58., 80.))
+# prior.add_parameter('Omega_cdm0', dist=(0.1, 0.7))
+# prior.add_parameter('Omega_b0', dist=(0.03, 0.07))
+# prior.add_parameter('H0', dist=(58., 80.))
+prior.add_parameter('Omch2', norm(loc=fiducial_cosmology['Omega_cdm0']*h_fid*h_fid , scale=0.0014))
+prior.add_parameter('Ombh2', norm(loc=fiducial_cosmology['Omega_b0']*h_fid*h_fid , scale=0.00015))
+prior.add_parameter('cosmomc_theta', norm(loc=cosmomc_theta_fid, scale=0.00025731303892340937))
 prior.add_parameter('logAs', dist=(np.log(0.5e-9*1e10), np.log(5e-9*1e10)))
-prior.add_parameter('ns', dist=(0.94, 1.))
+prior.add_parameter('ns', dist=(0.93, 1.))
 #prior.add_parameter('log10TAGN', dist=(7.6, 8.3))
 prior.add_parameter('AIA', dist=(-1, 3))
 prior.add_parameter('EtaIA', dist=(-5, 5))
-prior.add_parameter('b1_photo_bin0', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin1', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin2', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin3', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin4', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin5', dist=(-2.0, 2.0))
+prior.add_parameter('b1_photo_bin0', dist=(0.4, 4.0))
+prior.add_parameter('b1_photo_bin1', dist=(0.4, 4.0))
+prior.add_parameter('b1_photo_bin2', dist=(0.4, 4.0))
+prior.add_parameter('b1_photo_bin3', dist=(0.4, 4.0))
+prior.add_parameter('b1_photo_bin4', dist=(0.4, 4.0))
+prior.add_parameter('b1_photo_bin5', dist=(0.4, 4.0))
 prior.add_parameter('multiplicative_bias_1', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_2', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_3', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_4', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_5', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_6', norm(loc=0.0, scale=0.01)) 
-prior.add_parameter('magnification_bias_1', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_2', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_3', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_4', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_5', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_6', dist=(-2.0, 2.0))
+prior.add_parameter('magnification_bias_1', dist=(-1.0, 4.0))
+prior.add_parameter('magnification_bias_2', dist=(-1.0, 4.0))
+prior.add_parameter('magnification_bias_3', dist=(-1.0, 4.0))
+prior.add_parameter('magnification_bias_4', dist=(-1.0, 4.0))
+prior.add_parameter('magnification_bias_5', dist=(-1.0, 4.0))
+prior.add_parameter('magnification_bias_6', dist=(-1.0, 4.0))
 prior.add_parameter('dz_pos_1', norm(loc=0.0, scale=0.01))
 prior.add_parameter('dz_pos_2', norm(loc=0.0, scale=0.01))
 prior.add_parameter('dz_pos_3', norm(loc=0.0, scale=0.01))
@@ -359,30 +417,52 @@ print("Parameters sampled: ", prior.keys)
 print("Number of sampled parameters:", len(prior.keys))
 
 default_pars = fiducial_cosmology | fiducial_nuisance
-like_instance = like_instance_contaminated
+if setup=='contaminated':
+    like_instance = like_instance_contaminated
+elif setup=='baseline':
+    like_instance = like_instance_baseline
+else: 
+    print('Setup is not specified!')
+
+
+
 def like_Naut_test(param_dict):
     # Enforce physical prior on w0 + wa
     if param_dict['w0'] + param_dict['wa'] >= 0:
-        return (-np.inf, 0)
+        return (-np.inf, 0, 0)
 
     pars_in = default_pars.copy()
     pars_in.update(param_dict)
 
-    h = pars_in['H0'] / 100.0
-    # need these parameters for cloe
-    # uncomment for cmb-priors!!!
-    #pars_in['Omega_cdm0'] = param_dict['omch2'] / h**2
-    #pars_in['Omega_b0'] = param_dict['ombh2'] / h**2
     pars_in['As'] = np.exp(param_dict['logAs']) * 1e-10
-    try:
-        like = like_instance.loglike(pars_in) 
-    except ValueError:
-        like = -np.inf
+    H0 = theta_to_H0_camb(param_dict)
+    if H0 != np.nan:
+        h = H0 / 100.0
+        pars_in['H0'] = H0
+        pars_in['Omega_cdm0'] = param_dict['Omch2'] / h**2
+        pars_in['Omega_b0'] = param_dict['Ombh2'] / h**2
+        if  (pars_in['Omega_cdm0']>0.1 and pars_in['Omega_cdm0']<0.7
+        and pars_in['Omega_b0']>0.03 and pars_in['Omega_b0']<0.07
+        and h>0.58 and h<0.8):
+            try:
+                like = like_instance.loglike(pars_in)
+                sigma8 = like_instance.derived['sigma8_0'] 
+            #except ValueError:
+            except Exception:
+                like = -np.inf
+                sigma8 = 0
+        else:
+            like = -np.inf
+            sigma8 = 0
+    else:
+        like = -np.inf 
+        sigma8 = 0
+        pars_in['H0'] = 0       
+    return (like, sigma8, pars_in['H0'])
 
-    return (like, like_instance.derived['sigma8_0'])
 
-
-blob_vec     = [('sigma8_0', float)]
+#blob_vec     = [('sigma8_0', float)]
+blob_vec = [('sigma8_0', float), ('H0', float)]
 
 parallelisation_option = "MPI"
 
@@ -426,9 +506,20 @@ if __name__ == '__main__':
     derived_names = [name for name, _ in blob_vec]
     print('derived names: ', derived_names)
 
-    derived_dict = {
-        derived_names[0]: np.array(derived)
-    }
+    derived = np.asarray(derived)
+    if derived.dtype.names:
+        fields = derived.dtype.names
+        if len(fields) != len(derived_names):
+            raise ValueError(
+                f"blob has fields {fields}, expected {derived_names}"
+            )
+        derived_dict = {
+            name: np.asarray(derived[field], dtype=float)
+            for name, field in zip(derived_names, fields)
+        }
+    else:
+        derived_dict = {derived_names[0]: np.asarray(derived, dtype=float)}
+    
     
     # --- Save everything in a labelled way ---
     np.savez_compressed(

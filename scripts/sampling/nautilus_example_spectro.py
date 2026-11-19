@@ -151,7 +151,7 @@ settings = {
 # ============================================================================
 
 # Initialize likelihood instance with cosmology and perturbation modules
-from cloelib.observables.PBJ_spectro import PBJSpectroPower
+from cloelib.observables.spectro.PBJ_spectro import PBJSpectroPower
 
 print("🔍 Timing log-likelihood initialisation for spectroscopic GC:")
 
@@ -254,12 +254,24 @@ AM_priors_comet = {
           'NP22': [0.0, 30.0]}
     for key in labels
 }
+# AM_priors_pbj = {
+#     z: {'bG3': [0.0, 5.0], 
+#     'c0': [0.0, 87.5], 
+#     'c2': [0.0, 257.5676469], 
+#     'c4': [0.0, 573.31808531], 
+#     'ck4': [0.0, 3640.69234774], 
+#     'NP0':[1,2], 
+#     'NP20': [0.0, 30.0], 
+#     'NP22': [0.0, 30.0]} 
+#     for z in labels
+#     }
+
 AM_priors_pbj = {
     z: {'bG3': [0.0, 5.0], 
-    'c0': [0.0, 87.5], 
-    'c2': [0.0, 257.5676469], 
-    'c4': [0.0, 573.31808531], 
-    'ck4': [0.0, 3640.69234774], 
+    'c0': [0.0, 100.0], 
+    'c2': [0.0, 200.0], 
+    'c4': [0.0, 750.0], 
+    'ck4': [0.0, 2000.0], 
     'NP0':[1,2], 
     'NP20': [0.0, 30.0], 
     'NP22': [0.0, 30.0]} 
@@ -277,8 +289,8 @@ AM_priors_pbj = {
 
 like_AM_pbj = EuclidLikelihood_GCspectro_Pls(data=data, settings=settings, Background=CAMBBackground, SpectroPower=PBJSpectroPower, Perturbations=HMemuLinearPerturbations, AM_priors=AM_priors_pbj)
 #print("new re-scaled priors: ", AM_priors_pbj)
-#print (-2*like_AM_pbj.loglike_AM(parameters_pbj, use_Jeffreys=True))
-print (-2*like_AM_pbj.loglike_AM(parameters_pbj, use_Jeffreys=False, do_reparam=True))
+print (-2*like_AM_pbj.loglike_AM(parameters_pbj, use_Jeffreys=True, do_reparam=False))
+#print (-2*like_AM_pbj.loglike_AM(parameters_pbj, use_Jeffreys=False, do_reparam=True))
 # ============================================================================
 # 4. DEFINE PRIOR DISTRIBUTION FOR NAUTILUS
 # ============================================================================
@@ -377,8 +389,7 @@ def like_Nautilus(param_dict):
     pars['bG2'] = np.array([param_dict['bG2_z%d'%iz]for iz in range(1,4)])
     # Evaluate likelihood with cloelike
     try:
-        log_likelihood = like_AM_pbj.loglike_AM(pars, use_Jeffreys=False, do_reparam=True)
-        #log_likelihood = like_AM_pbj.loglike_AM(pars, use_Jeffreys=True, do_reparam=False)
+        log_likelihood = like_AM_pbj.loglike_AM(pars, use_Jeffreys=True, do_reparam=False)
     except (ValueError, RuntimeError):
         # If evaluation fails (e.g., unphysical parameters), return -inf
         log_likelihood = -np.inf
@@ -409,7 +420,7 @@ def main():
         prior,
         like_Nautilus,
         n_live=2000,                           # Number of live points
-        filepath='chains/hdf5/checkpoint_spec_pbj_DR1_like_tcm_andreapedro_priors_AapD2sigma8_normfid_exactcometpriors_correctedgrowth.hdf5',
+        filepath='chains/hdf5/chain_spec_pbj_DR1_andreapedro_priors_jeffreys_oldlike_same_priors.hdf5',
         pool=12,       # Checkpoint file
         resume=False
     )
@@ -432,7 +443,7 @@ def main():
 
     # Save to compressed file
     np.savez_compressed(
-        "chains/chain_spec_pbj_DR1_like_tcm_andreapedro_priors_AapD2sigma8_normfid_exactcometpriors_correctedgrowth.npz",
+        "chains/chain_spec_pbj_DR1_andreapedro_priors_jeffreys_oldlike_same_priors.npz",
         chain=points,           # Posterior samples
         weights=log_w,          # Log-weights
         logl=log_l              # Log-likelihood values

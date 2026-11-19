@@ -92,6 +92,7 @@ class _SharedDEPerturbations:
         # Computed once per cosmology. Calling it again from each mixin would
         # repeat the same integral on the shared perturbations object.
         self.derived["sigma8_0"] = nlp.sigma8_0()
+        self.derived["H0"] = background.H0
         result = (background, lp, nlp)
         self._perturbations_cache = (key, result)
         return result

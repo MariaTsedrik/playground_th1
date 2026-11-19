@@ -1,0 +1,321 @@
+################################################
+#               COSMOLOGY                      #
+################################################
+Omega_cdm0:
+  type: 'U'
+  p0: 0.3044659
+  p1: 0.2 #0.1
+  p2: 0.5 #0.8 #0.5
+
+Omega_b:
+  type: 'U'
+  p0: 0.0567575
+  p1: 0.01
+  p2: 0.07
+
+H0:
+  type: 'U'
+  p0: 62.78
+  p1: 58. #40. #50.
+  p2: 80. #100. #90.
+
+logAs:
+  type: 'U'
+  p0: 3.1415627217655304
+  p1: 1.6 #2.833213344056216
+  p2: 3.999 #3.2188758248682006
+
+ns:
+  type: 'U'
+  p0: 0.9649
+  p1: 0.93 #0.6
+  p2: 1.0 #1.2     
+
+mnu: 
+  type: 'F'
+  p0: 0.06
+  p1: 0.
+  p2: 0.5
+  
+Omega_k0:
+  type: 'F'
+  p0: 0
+  p1: -0.5
+  p2: 0.5
+
+wbin_1:
+  type: 'U'
+  p0: -1.
+  p1: -3.
+  p2: 3.
+
+wbin_2:
+  type: 'U'
+  p0: -1.
+  p1: -3.
+  p2: 3.
+
+wbin_3:
+  type: 'U'
+  p0: -1.
+  p1: -3.
+  p2: 3.
+
+wbin_4:
+  type: 'U'
+  p0: -1.
+  p1: -3.
+  p2: 3.
+
+wbin_5:
+  type: 'U'
+  p0: -1.
+  p1: -3.
+  p2: 3.
+
+wbin_6:
+  type: 'U'
+  p0: -1.
+  p1: -3.
+  p2: 3.
+
+wbin_7:
+  type: 'F'
+  p0: -1.
+  p1: -3.
+  p2: 3.    
+################################################
+#               MG and DE                      #
+################################################
+gamma_MG:
+  type: 'F'
+  p0: 0.545
+  p1: 0.
+  p2: 1.
+
+w0: 
+  type: 'F'
+  p0: -0.7
+  p1: -3.
+  p2: -0.3
+
+wa: 
+  type: 'F'
+  p0: -0.5   
+  p1: -3.
+  p2: 3.     
+
+
+#log10Omega_rc: 
+#  type: 'F'
+#  p0: -0.6989700043360187 #Omega_rc = 0.2
+#  p1: -3.
+#  p2: 2.     
+
+#log10f_R0: 
+#  type: 'F'
+#  p0: -5
+#  p1: -7.
+#  p2: -4.     
+################################################
+#               Nuisances                      #
+################################################
+AIA:
+  type: 'U'
+  p0: 0.16 
+  p1: -5. #-1.
+  p2: 5. #1. 
+
+EtaIA:
+  type: 'U'
+  p0: 1.66 
+  p1: -5.
+  p2: 5. 
+
+magnification_bias_1: 
+  type: 'U'
+  p0: 0.69
+  p1: -1.
+  p2: 4.
+
+magnification_bias_2: 
+  type: 'U'
+  p0: 0.68
+  p1: -1.
+  p2: 4.
+
+magnification_bias_3: 
+  type: 'U'
+  p0: 0.79
+  p1: -1.
+  p2: 4.
+
+magnification_bias_4: 
+  type: 'U'
+  p0: 0.89
+  p1: -1.
+  p2: 4.
+
+magnification_bias_5: 
+  type: 'G'
+  p0: 1.20
+  p1: -1.
+  p2: 4.
+
+magnification_bias_6: 
+  type: 'G'
+  p0: 2.18
+  p1: -1.
+  p2: 4.
+
+
+multiplicative_bias_1: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01
+
+multiplicative_bias_2: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01
+
+multiplicative_bias_3: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+multiplicative_bias_4: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+multiplicative_bias_5: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01
+
+multiplicative_bias_6: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+
+dz_shear_1: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_shear_2: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_shear_3: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_shear_4: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_shear_5: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_shear_6: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_pos_1: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_pos_2: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_pos_3: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_pos_4: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_pos_5: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+dz_pos_6: 
+  type: 'G'
+  p0: 0.
+  p1: 0.
+  p2: 0.01  
+
+b1_photo_bin0: 
+  type: 'U'
+  p0: 1.14
+  p1: -1.
+  p2: 4.
+
+b1_photo_bin1: 
+  type: 'U'
+  p0: 1.25
+  p1: -1.
+  p2: 4.
+
+b1_photo_bin2: 
+  type: 'U'
+  p0: 1.40
+  p1: -1.
+  p2: 4.
+
+b1_photo_bin3: 
+  type: 'U'
+  p0: 1.45
+  p1: -1.
+  p2: 4.
+
+b1_photo_bin4: 
+  type: 'U'
+  p0: 1.60
+  p1: -1.
+  p2: 4.
+
+b1_photo_bin5: 
+  type: 'U'
+  p0: 1.75
+  p1: -1.
+  p2: 4.
+  
+log10TAGN: 
+  type: 'U'
+  p0: 7.75
+  p1: 7.6
+  p2: 8.3  
