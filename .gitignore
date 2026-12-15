@@ -3,7 +3,7 @@
 RR2.fits
 *RR2
 
-
+nowcast_v3/
 tutorials/footprint.fits.gz
 tutorials/rr2_measure.ipynb
 tutorials/th1-kp4/TR1_data/
@@ -19,6 +19,8 @@ tutorials/th1-kp4/spectro_notebook_tcm.ipynb
 tutorials/th1-kp4/spectro_notebook_small_h.ipynb
 tutorials/th1-kp4/*.npz
 tutorials/observables/*.png
+tutorials/th1-kp4/binned_w_vs_fde_smooth_og.ipynb
+tutorials/th1-kp4/spectro_de_notebook_abacus_lcdm.ipynb
 
 .DS_Store
 node_modules/

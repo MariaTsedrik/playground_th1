@@ -658,3 +658,33 @@ if __name__ == '__main__':
     print(f"    Chain: chains/chain_{chain_name}.npz")
 
 """
+
+
+# import numpy as np
+
+# Cinv_w = np.linalg.inv(C_w)
+
+# # Floating fiducial
+# S_w = np.zeros((w_nbins, w_nbins))
+
+# # First two nodes
+# S_w[:2, :3] = 1.0 / 3.0
+
+# # Last two nodes
+# S_w[-2:, -3:] = 1.0 / 3.0
+
+# # Interior nodes
+# for i in range(2, w_nbins - 2):
+#     S_w[i, i-2:i+3] = 1.0 / 5.0
+
+
+
+# def corr_priors(w_i_array):
+
+#     w = np.asarray(w_i_array, dtype=float)
+
+#     w_fid = S_w @ w
+
+#     delta = w - w_fid
+
+#     return -0.5 * float(delta @ Cinv_w @ delta)
