@@ -25,6 +25,7 @@ tutorials/observables/*.png
 tutorials/th1-kp4/binned_w_vs_fde_smooth_og.ipynb
 tutorials/th1-kp4/spectro_de_notebook_abacus_lcdm.ipynb
 tutorials/th1-kp4/binned_w_twg_meeting_copy.ipynb
+tutorials/th1-kp4/*.zip
 
 .DS_Store
 node_modules/
