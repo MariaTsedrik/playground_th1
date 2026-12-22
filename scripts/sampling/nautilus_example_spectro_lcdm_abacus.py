@@ -207,7 +207,7 @@ ck4_fid_arr = np.array([0., 0., 0.])
 NP0_fid_arr = np.array([1.956226496577239, 1.746188555924634, 1.2912695008884718])
 NP20_fid_arr = np.array([10.280970393791483, 8.380095082832725, 1.3280941407959412])
 NP22_fid_arr = np.array([-0., 0., 0.])
-fout_fid_arr = np.array([0.0, 0.0, 0.0])
+fcorr_fid_arr = np.array([1.0, 1.0, 1.0])  # fcorr = 1 - fout (fout: outlier fraction)
 sigmaz_fid_arr = np.array([0.0, 0.0, 0.0])
 parameters_pbj =  {'H0': parameters['H0'],
     'Omega_cdm0': parameters['Omega_cdm0'],
@@ -233,7 +233,7 @@ parameters_pbj =  {'H0': parameters['H0'],
     'NP0': NP0_fid_arr,
     'NP20': NP20_fid_arr,
     'NP22': NP22_fid_arr,
-    'fout': fout_fid_arr,
+    'fcorr': fcorr_fid_arr,
     'sigmaz': sigmaz_fid_arr}
 
 

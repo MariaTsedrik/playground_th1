@@ -15,12 +15,16 @@ tutorials/th1-kp4/de_notebook.ipynb
 tutorials/th1-kp4/binned_w_smooth_notebook.ipynb
 tutorials/th1-kp4/spectroscopic_likelihoods_DR1_like_synth.ipynb
 scripts/sampling/chains/
+scripts/sampling/leonardo_scripts/summer/
+scripts/sampling/leonardo_scripts/winter/
+likelihoods/outdated/
 tutorials/th1-kp4/spectro_notebook_tcm.ipynb
 tutorials/th1-kp4/spectro_notebook_small_h.ipynb
 tutorials/th1-kp4/*.npz
 tutorials/observables/*.png
 tutorials/th1-kp4/binned_w_vs_fde_smooth_og.ipynb
 tutorials/th1-kp4/spectro_de_notebook_abacus_lcdm.ipynb
+tutorials/th1-kp4/binned_w_twg_meeting_copy.ipynb
 
 .DS_Store
 node_modules/

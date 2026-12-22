@@ -47,12 +47,12 @@ from cloelib.cosmology.binned_wz_cosmology import get_de_density
 
 
 # Import cloelike for likelihoods
-from cloelike.EuclidLikelihood_photo_Cls_de_speedup import EuclidLikelihood_3x2pt
+from cloelike.EuclidLikelihood_photo_Cls_dark_energy import EuclidLikelihood_3x2pt_DE
 
 
 
 
-# We read with euclidlib v2025.2 (v2025.1 is also compatible)
+# n(z) is read with euclidlib, see read_tr1_nz below
 
 
 hdf5_name = chain_name = 'checkpoint_3x2pt_DR1_binnedw_hmcode_chi2totcuts_contaminated_compressedCMB'
@@ -63,8 +63,20 @@ full_cov=np.load(data_path+'covariance_Gauss_Euclid_DR1_TR1_v2.0_2D.npz')['Gauss
 
 
 # Get n(z)
-z_nz_pos, nz_pos = el.phz.redshift_distributions(data_path+'South_positions_nz_euclidlib.fits')
-z_nz_she, nz_she = el.phz.redshift_distributions(data_path+'South_shear_nz_euclidlib.fits')
+def read_tr1_nz(path):
+    """n(z) of the TR1 files, which are in the older ("q1") euclidlib format.
+
+    They store histograms. Recent euclidlib versions return the raw bin values
+    at the lower bin edges, so convert them to a distribution at the bin edges,
+    as euclidlib did up to v2026.7.
+    """
+    z, hist = el.phz.redshift_distributions(path, version='q1')
+    z_edges = np.append(z, 6.0)
+    nz = {key: np.gradient(np.append(0., np.cumsum(h)), z_edges) for key, h in hist.items()}
+    return z_edges, nz
+
+z_nz_pos, nz_pos = read_tr1_nz(data_path+'South_positions_nz_euclidlib.fits')
+z_nz_she, nz_she = read_tr1_nz(data_path+'South_shear_nz_euclidlib.fits')
 
 
 # Normalize and resample n(z) for both position and shear
@@ -85,6 +97,7 @@ fiducial_cosmology = {
     'w0': -0.7,                # Dark energy equation of state (present)
     'wa': -0.5,                 # Dark energy equation of state (evolution)
     'ns': 0.9649,                # Scalar spectral index
+    'alpha_s': 0.0,            # Running of the scalar spectral index
     'As': 2.314e-9, # Scalar amplitude
     'gamma_MG': 0.545,         # Modified gravity parameter
     'log10TAGN': 7.75,          # AGN feedback parameter
@@ -102,6 +115,7 @@ fiducial_cosmology_lcdm = {
     'w0': -1,                # Dark energy equation of state (present)
     'wa': 0.,                 # Dark energy equation of state (evolution)
     'ns': 0.9649,                # Scalar spectral index
+    'alpha_s': 0.0,            # Running of the scalar spectral index
     'As': 2.314e-9, # Scalar amplitude
     'gamma_MG': 0.545,         # Modified gravity parameter
     'log10TAGN': 7.75,          # AGN feedback parameter
@@ -113,7 +127,8 @@ fiducial_cosmology_lcdm = {
 
 fiducial_nuisance = {
     # Intrinsic alignment
-    'AIA': 0.16, 'EtaIA': 1.66, 'CIA': 0.0134,
+    # z0IA = 0 keeps the previous (1+z)**EtaIA scaling; the cloelib default is now 0.62
+    'AIA': 0.16, 'EtaIA': 1.66, 'CIA': 0.0134, 'z0IA': 0.0,
     # Galaxy bias (poly coefficients)
     #'b1_photo_poly0': 1.33291, 'b1_photo_poly1': -0.72414, 
     #'b1_photo_poly2': 1.0183, 'b1_photo_poly3': -0.14913,
@@ -301,11 +316,17 @@ cosmo_dict = {
     'ns': fiducial_cosmology['ns'], 
     'As': fiducial_cosmology['As'],
     'mnu': fiducial_cosmology['mnu'],
+    'N_mnu': fiducial_cosmology['N_mnu'],
+    'N_eff': fiducial_cosmology['N_eff'],
 }
+
+# Smoothing of the bin edges, fixed for a run (0 keeps the bins sharp)
+w_transition = 0.3
 
 background_binned_wz = DEBinnedEoSBackground(cosmo_dict,
                             zbin_edges = zbin_edges,
-                            w_i = w_i_bin_centers
+                            w_i = w_i_bin_centers,
+                            w_transition = w_transition
                             )
 
 # Choose perturbations
@@ -405,7 +426,7 @@ def build_settings():
         except (SyntaxError, ValueError):
             converted[k] = v
     
-    return {'n_ell_bins': 32, 'scale_cuts': converted}
+    return {'n_ell_bins': 32, 'scale_cuts': converted, 'galaxy_bias_model': 'per_bin', 'ia_model': 'NLA'}
 
 data_3x2pt_binnedw  = build_data(uncoupled_cls_binnedw, ('SHE', 'SHE', 1, 1), 
                              full_cov, 
@@ -418,21 +439,25 @@ data_3x2pt_cpl  = build_data(uncoupled_cls_cpl, ('SHE', 'SHE', 1, 1),
 settings_3x2pt  = build_settings()
 #print("settings_3x2pt: ", settings_3x2pt)
 
-like_instance_contaminated = EuclidLikelihood_3x2pt(
+like_instance_contaminated = EuclidLikelihood_3x2pt_DE(
         data=data_3x2pt_cpl,
         settings=settings_3x2pt,
         Background=DEBinnedEoSBackground,
         LinPerturbations=DEBinnedEoSLinearPerturbations,
         NonLinPerturbations=DEBinnedEoSNonlinearPerturbations,
+        zbin_edges=zbin_edges,
+        w_transition=w_transition,
         mode="uncoupled"
     )
 
-like_instance_baseline = EuclidLikelihood_3x2pt(
+like_instance_baseline = EuclidLikelihood_3x2pt_DE(
         data=data_3x2pt_binnedw,
         settings=settings_3x2pt,
         Background=DEBinnedEoSBackground,
         LinPerturbations=DEBinnedEoSLinearPerturbations,
         NonLinPerturbations=DEBinnedEoSNonlinearPerturbations,
+        zbin_edges=zbin_edges,
+        w_transition=w_transition,
         mode="uncoupled"
     )
 
@@ -445,7 +470,7 @@ fiducial_cosmology_de["binning"] = "step"
 loglike = like_instance_contaminated.loglike(fiducial_cosmology_de | fiducial_nuisance)
 print("✨ Log-likelihood at fiducial (3x2pt) contaminated: ", loglike)
 print("Fiducial sigma8_0 = ", like_instance_contaminated.derived['sigma8_0'][0, 0])
-print("Derived H_0 = ", like_instance_contaminated.derived['H0'])
+print("H_0 = ", fiducial_cosmology_de['H0'])
 
 loglike = like_instance_baseline.loglike(fiducial_cosmology_de | fiducial_nuisance)
 print("✨ Log-likelihood at fiducial (3x2pt) baseline: ", loglike)
@@ -461,7 +486,7 @@ def theta_to_H0_de(param_dict):
             param_dict["cosmomc_theta"] / 100.0,
             param_dict["Omch2"],
             param_dict["Ombh2"],
-            lambda z: get_de_density(z, zbin_edges, zbin_widths, zbin_centers, w_i),
+            lambda z: get_de_density(z, zbin_edges, zbin_widths, zbin_centers, w_i, w_transition),
             mnu=fiducial_cosmology["mnu"],
             nnu=3.044,
             omega_k=fiducial_cosmology["Omega_k0"],
@@ -500,24 +525,24 @@ prior.add_parameter('ns', dist=(0.94, 1.))
 prior.add_parameter('log10TAGN', dist=(7.6, 8.3))
 prior.add_parameter('AIA', dist=(-1, 3))
 prior.add_parameter('EtaIA', dist=(-5, 5))
-prior.add_parameter('b1_photo_bin0', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin1', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin2', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin3', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin4', dist=(-2.0, 2.0))
-prior.add_parameter('b1_photo_bin5', dist=(-2.0, 2.0))
+prior.add_parameter('b1_photo_bin0', dist=(0.1, 4.))
+prior.add_parameter('b1_photo_bin1', dist=(0.1, 4.))
+prior.add_parameter('b1_photo_bin2', dist=(0.1, 4.))
+prior.add_parameter('b1_photo_bin3', dist=(0.1, 4.))
+prior.add_parameter('b1_photo_bin4', dist=(0.1, 4.))
+prior.add_parameter('b1_photo_bin5', dist=(0.1, 4.))
 prior.add_parameter('multiplicative_bias_1', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_2', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_3', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_4', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_5', norm(loc=0.0, scale=0.01))
 prior.add_parameter('multiplicative_bias_6', norm(loc=0.0, scale=0.01)) 
-prior.add_parameter('magnification_bias_1', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_2', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_3', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_4', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_5', dist=(-2.0, 2.0))
-prior.add_parameter('magnification_bias_6', dist=(-2.0, 2.0))
+prior.add_parameter('magnification_bias_1', dist=(-4.0, 4.0))
+prior.add_parameter('magnification_bias_2', dist=(-4.0, 4.0))
+prior.add_parameter('magnification_bias_3', dist=(-4.0, 4.0))
+prior.add_parameter('magnification_bias_4', dist=(-4.0, 4.0))
+prior.add_parameter('magnification_bias_5', dist=(-4.0, 4.0))
+prior.add_parameter('magnification_bias_6', dist=(-4.0, 4.0))
 prior.add_parameter('dz_pos_1', norm(loc=0.0, scale=0.01))
 prior.add_parameter('dz_pos_2', norm(loc=0.0, scale=0.01))
 prior.add_parameter('dz_pos_3', norm(loc=0.0, scale=0.01))

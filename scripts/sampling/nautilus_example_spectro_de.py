@@ -171,7 +171,7 @@ parameters = {
     'NP0':    np.array([1.30543441e+00,  2.26616744e-01,  9.12768142e-01]),
     'NP20':   np.array([-5.62410948e+00, -3.73494300e+00, -1.22546846e+01]),
     'NP22':   np.array([-5.94837043e-01, -5.18488492e+00,  2.96041321e+00]),
-    'fout':   np.array([0.5, 0.5, 0.5]),
+    'fcorr':  np.array([0.5, 0.5, 0.5]),
     'sigmaz': np.array([0.0, 0.0, 0.0])}
 
 
@@ -251,6 +251,9 @@ print("🔍 Timing log-likelihood initialisation for spectroscopic GC:")
 
 start = time.time()
 
+# Smoothing of the bin edges, fixed for a run (0 keeps the bins sharp)
+w_transition = 0.3
+
 like_spec = EuclidLikelihood_GCspectro_Pls(
     data=data,
     settings=settings,
@@ -259,6 +262,7 @@ like_spec = EuclidLikelihood_GCspectro_Pls(
     Perturbations=HMemuLinearPerturbations,
     SpectroPower=PBJSpectroPowerDarkEnergy,
     zbin_edges=zbin_edges,
+    w_transition=w_transition,
 )
 
 end = time.time()
@@ -295,7 +299,7 @@ like_AM_pbj = EuclidLikelihood_GCspectro_Pls( data=data,
     BackgroundLCDM=CAMBBackground,
     Perturbations=HMemuLinearPerturbations,
     SpectroPower=PBJSpectroPowerDarkEnergy,
-    zbin_edges=zbin_edges, AM_priors=AM_priors_pbj)
+    zbin_edges=zbin_edges, w_transition=w_transition, AM_priors=AM_priors_pbj)
 
 
 
